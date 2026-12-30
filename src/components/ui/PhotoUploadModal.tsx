@@ -94,6 +94,11 @@ export function PhotoUploadModal() {
       setUploadError('请先上传 1 张你的工位/书桌照片再开始复刻！');
       return;
     }
+    const trimmedRoomName = roomName.trim();
+    if (!trimmedRoomName) {
+      setUploadError('请先填写工位名称再开始复刻！');
+      return;
+    }
     setUploadError(null);
     saveCustomApiConfig({
       providerId,
@@ -107,7 +112,7 @@ export function PhotoUploadModal() {
       const annotated = await annotatePhotoWithRuler(photo.dataUrl, 'north');
       await generateRoomFromPhotos({
         images: [annotated],
-        roomNameHint: roomName.trim() || undefined,
+        roomNameHint: trimmedRoomName,
         dominantColors: photo.dominantColors,
         forceRefresh,
         customApi: customApiKey.trim()
@@ -280,13 +285,18 @@ export function PhotoUploadModal() {
         {/* Workstation Name */}
         <div className="mt-3">
           <label className="block text-[11px] font-bold text-[#6E548C] mb-1">
-            工位名称（可选）
+            工位名称 <span className="text-[#D95C87]">*</span>
           </label>
           <input
             type="text"
+            required
+            maxLength={24}
             value={roomName}
-            onChange={(e) => setRoomName(e.target.value)}
-            placeholder="例如：我的极简白桌工位"
+            onChange={(e) => {
+              setRoomName(e.target.value);
+              if (uploadError && e.target.value.trim()) setUploadError(null);
+            }}
+            placeholder="必填，例如：我的极简白桌工位"
             className="w-full rounded-xl border-2 border-[#DFCCF5] bg-white px-3 py-1.5 text-xs font-semibold focus:outline-none focus:border-[#A87CE3]"
           />
         </div>
@@ -451,7 +461,7 @@ export function PhotoUploadModal() {
 
         {/* Submit CTA */}
         <button
-          disabled={analyzing || !photo || decoding}
+          disabled={analyzing || !photo || !roomName.trim() || decoding}
           onClick={handleGenerate}
           className="mt-3 w-full game-btn-primary rounded-2xl py-3 text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
@@ -464,7 +474,11 @@ export function PhotoUploadModal() {
             <>
               <Sparkles className="w-4 h-4" />
               <span>
-                {photo ? '开始 1:1 复刻我的 3D 工位' : '请先上传 1 张工位照片'}
+                {!photo
+                  ? '请先上传 1 张工位照片'
+                  : !roomName.trim()
+                    ? '请先填写工位名称'
+                    : '开始 1:1 复刻我的 3D 工位'}
               </span>
             </>
           )}

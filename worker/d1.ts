@@ -16,6 +16,7 @@ import {
   type UserProfile,
 } from '../shared/types';
 import { solveRoomLayout } from '../server/layoutSolver';
+import { buildXiaoLiStarterRoom } from '../shared/defaultWorkstation';
 import {
   generateEmbedId,
   generateHighEntropyPasscode,
@@ -69,142 +70,7 @@ function buildLabel(appName: string, activity: ActivityType, masked: 'chat' | 'p
 }
 
 export function createStarterRoom(userId: string): RoomData {
-  const now = new Date().toISOString();
-  const id = `room_${crypto.randomUUID().slice(0, 8)}`;
-  const deskId = `f_${crypto.randomUUID().slice(0, 6)}`;
-
-  const rawFurniture: FurnitureInstance[] = [
-    {
-      id: `f_${crypto.randomUUID().slice(0, 6)}`,
-      catalogKey: 'rug',
-      nameZh: '奶油绒绒工位毯',
-      x: 0,
-      z: -1.45,
-      rotation: 0,
-      scale: 0.95,
-      color: '#E7D8F9',
-      accentColor: '#FFF7E8',
-      rarity: 'rare',
-      story: FURNITURE_CATALOG.rug.defaultStory,
-    },
-    {
-      id: deskId,
-      catalogKey: 'computer_desk',
-      nameZh: '原木工作书桌',
-      x: 0,
-      z: -2.34,
-      rotation: 0,
-      scale: 1.05,
-      color: '#EFE4D6',
-      accentColor: '#363948',
-      rarity: 'rare',
-      story: FURNITURE_CATALOG.computer_desk.defaultStory,
-    },
-    {
-      id: `f_${crypto.randomUUID().slice(0, 6)}`,
-      catalogKey: 'chair',
-      nameZh: '长耳软垫书桌椅',
-      x: 0,
-      z: -1.64,
-      rotation: Math.PI,
-      scale: 1,
-      color: '#F9D5E5',
-      accentColor: '#FFF5E8',
-      rarity: 'common',
-      story: FURNITURE_CATALOG.chair.defaultStory,
-    },
-    {
-      id: `f_${crypto.randomUUID().slice(0, 6)}`,
-      catalogKey: 'laptop',
-      nameZh: '工作笔记本电脑',
-      x: 0.14,
-      z: -2.36,
-      rotation: -0.18,
-      scale: 1,
-      color: '#2B2D36',
-      accentColor: '#A5D8FF',
-      onSurfaceId: deskId,
-      rarity: 'rare',
-      story: FURNITURE_CATALOG.laptop.defaultStory,
-    },
-    {
-      id: `f_${crypto.randomUUID().slice(0, 6)}`,
-      catalogKey: 'mug',
-      nameZh: '续命咖啡杯',
-      x: -0.34,
-      z: -2.24,
-      rotation: 0,
-      scale: 1,
-      color: '#FFFDF7',
-      accentColor: '#A67B5B',
-      onSurfaceId: deskId,
-      rarity: 'common',
-      story: FURNITURE_CATALOG.mug.defaultStory,
-    },
-    {
-      id: `f_${crypto.randomUUID().slice(0, 6)}`,
-      catalogKey: 'table_lamp',
-      nameZh: '暖光护眼台灯',
-      x: -0.46,
-      z: -2.46,
-      rotation: 0,
-      scale: 0.9,
-      color: '#FCE3EC',
-      accentColor: '#FFF3C4',
-      isLit: true,
-      onSurfaceId: deskId,
-      rarity: 'common',
-      story: FURNITURE_CATALOG.table_lamp.defaultStory,
-    },
-    {
-      id: `f_${crypto.randomUUID().slice(0, 6)}`,
-      catalogKey: 'plant',
-      nameZh: '桌面小绿植',
-      x: 0.46,
-      z: -2.42,
-      rotation: 0,
-      scale: 0.72,
-      color: '#9ED6B2',
-      accentColor: '#F3D2B3',
-      onSurfaceId: deskId,
-      rarity: 'common',
-      story: FURNITURE_CATALOG.plant.defaultStory,
-    },
-    {
-      id: `f_${crypto.randomUUID().slice(0, 6)}`,
-      catalogKey: 'pet_bed',
-      nameZh: '甜甜圈宠物窝',
-      x: 1.05,
-      z: -0.65,
-      rotation: 0,
-      scale: 1,
-      color: '#FFF0CC',
-      accentColor: '#F9D5E5',
-      rarity: 'common',
-      story: FURNITURE_CATALOG.pet_bed.defaultStory,
-    },
-  ];
-
-  const solved = solveRoomLayout(rawFurniture, 5.6, 5.6);
-
-  return {
-    id,
-    userId,
-    name: '暖木治愈专属工位',
-    width: 5.6,
-    depth: 5.6,
-    wallColor: '#F2EFEA',
-    floorStyle: 'cream_wood',
-    lightingMode: 'day',
-    artStyle: 'cozy_wood',
-    windowWall: 'back',
-    windows: [{ wall: 'north', pos: 0, width: 1.8 }],
-    doors: [],
-    sourceNote: '点击下方「单图复刻工位」上传你的真实书桌照片即可 1:1 复刻！',
-    furniture: solved,
-    createdAt: now,
-    updatedAt: now,
-  };
+  return buildXiaoLiStarterRoom(userId);
 }
 
 interface UserRow {
@@ -471,7 +337,6 @@ export async function listUserCollection(
     displayName: String(r.display_name),
     colorHex: String(r.color_hex),
     rarity: r.rarity as Rarity,
-    cozyScore: Number(r.cozy_score),
     story: String(r.story),
     sourceRoomName: String(r.source_room_name),
     count: Number(r.count),
@@ -507,9 +372,7 @@ export async function recordFurnitureToCollection(
         .run();
     } else {
       const id = `col_${crypto.randomUUID().slice(0, 8)}`;
-      const rarity: Rarity =
-        item.rarity ??
-        (def.baseCozyScore >= 28 ? 'dreamy' : def.baseCozyScore >= 20 ? 'rare' : 'common');
+      const rarity: Rarity = item.rarity ?? 'common';
       const story = item.story || def.defaultStory;
 
       await db
@@ -525,7 +388,7 @@ export async function recordFurnitureToCollection(
           item.nameZh || def.nameZh,
           item.color,
           rarity,
-          def.baseCozyScore,
+          0,
           story,
           roomName,
           now
@@ -539,7 +402,6 @@ export async function recordFurnitureToCollection(
         displayName: item.nameZh || def.nameZh,
         colorHex: item.color,
         rarity,
-        cozyScore: def.baseCozyScore,
         story,
         sourceRoomName: roomName,
         count: 1,

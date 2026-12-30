@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import {
   ART_STYLE_META,
-  FURNITURE_CATALOG,
   type ArtStyle,
   type RoomEvalReport,
 } from '../../../shared/types';
@@ -34,8 +33,6 @@ export function TopBar() {
   const toggleLightingMode = useGameStore((s) => s.toggleLightingMode);
   const setArtStyle = useGameStore((s) => s.setArtStyle);
   const setShowAvatarModal = useGameStore((s) => s.setShowAvatarModal);
-  const recompileActiveRoom = useGameStore((s) => s.recompileActiveRoom);
-  const saving = useGameStore((s) => s.saving);
 
   const [showAiDebug, setShowAiDebug] = useState(false);
   const [showEvalModal, setShowEvalModal] = useState(false);
@@ -111,13 +108,6 @@ export function TopBar() {
   const currentStyle: ArtStyle =
     activeRoom?.artStyle === 'pastel_clay' ? 'pastel_clay' : 'cozy_wood';
 
-  const cozyScore = activeRoom
-    ? activeRoom.furniture.reduce(
-        (sum, f) => sum + (FURNITURE_CATALOG[f.catalogKey]?.baseCozyScore || 15),
-        0
-      )
-    : 0;
-
   return (
     <header className="pointer-events-none fixed top-0 left-0 right-0 z-20 flex flex-wrap items-start justify-between gap-2 p-3 sm:p-4">
       {/* Top-Left: Compact Cozy Room Card */}
@@ -135,7 +125,7 @@ export function TopBar() {
               >
                 {rooms.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.name} ({r.furniture.length}件)
+                    {r.name}
                   </option>
                 ))}
               </select>
@@ -152,14 +142,6 @@ export function TopBar() {
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             )}
-          </div>
-          <div className="flex items-center gap-2 text-[10px] font-bold opacity-80">
-            <span className="flex items-center gap-0.5">
-              <Sparkles className="w-3 h-3 text-[#E66A78]" />
-              治愈值 {cozyScore}
-            </span>
-            <span>·</span>
-            <span>{ART_STYLE_META[currentStyle].label}</span>
           </div>
         </div>
       </div>
@@ -189,33 +171,14 @@ export function TopBar() {
         </div>
 
         {activeRoom?.aiDebug && (
-          <>
-            <button
-              onClick={() => recompileActiveRoom()}
-              disabled={saving}
-              title="不消耗 Token，使用已缓存的 AI 识图结果按最新渲染逻辑重新排布"
-              className="game-btn flex items-center gap-1 rounded-2xl px-2.5 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 text-[#3B82F6] ${saving ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">0 Token 重排</span>
-            </button>
-            <button
-              onClick={openEvalModal}
-              title="原图 vs 3D 渲染同视角对比自检评分"
-              className="game-btn flex items-center gap-1 rounded-2xl px-2.5 py-2 text-xs font-bold cursor-pointer"
-            >
-              <ClipboardCheck className="w-4 h-4 text-[#16A34A]" />
-              <span className="hidden sm:inline">自检评分</span>
-            </button>
-            <button
-              onClick={() => setShowAiDebug(true)}
-              title="查看 DeepSeek 原始识图思考与 JSON 返回"
-              className="game-btn flex items-center gap-1 rounded-2xl px-2.5 py-2 text-xs font-bold cursor-pointer"
-            >
-              <FileCode2 className="w-4 h-4 text-[#7E52BA]" />
-              <span className="hidden sm:inline">识图报告</span>
-            </button>
-          </>
+          <button
+            onClick={() => setShowAiDebug(true)}
+            title="查看 DeepSeek 原始识图思考与 JSON 返回"
+            className="game-btn flex items-center gap-1 rounded-2xl px-2.5 py-2 text-xs font-bold cursor-pointer"
+          >
+            <FileCode2 className="w-4 h-4 text-[#7E52BA]" />
+            <span className="hidden sm:inline">识图报告</span>
+          </button>
         )}
 
         <button

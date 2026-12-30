@@ -196,7 +196,7 @@ async function normalizeAiRoomD1(
 
 function buildDefaultWorkstationRoom(
   userId: string,
-  roomName = '暖木治愈工位',
+  roomName = '我的工位',
   dominantColors: string[] = [],
   artStyle: 'pastel_clay' | 'cozy_wood' = 'cozy_wood'
 ): RoomData {
@@ -276,7 +276,7 @@ function buildDefaultWorkstationRoom(
   return {
     id: `room_${crypto.randomUUID().slice(0, 8)}`,
     userId,
-    name: roomName.trim() || '暖木治愈工位',
+    name: roomName.trim() || '我的工位',
     width: 5.6,
     depth: 5.6,
     wallColor: '#F2EFEA',
@@ -338,7 +338,7 @@ export async function analyzeRoomPhotosD1(
     return {
       room: buildDefaultWorkstationRoom(
         input.userId,
-        input.roomNameHint || '暖木治愈工位',
+        input.roomNameHint || '我的工位',
         input.dominantColors,
         artStyle
       ),

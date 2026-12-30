@@ -400,13 +400,18 @@ app.post('/api/rooms/analyze', async (c) => {
     customApi?: { baseUrl?: string; apiKey?: string; model?: string };
   };
 
+  const roomNameHint =
+    typeof body.roomNameHint === 'string' ? body.roomNameHint.trim().slice(0, 24) : '';
+  if (!roomNameHint) {
+    return c.json({ error: '请先填写工位名称' }, 400);
+  }
+
   try {
     const result = await analyzeRoomPhotos({
       userId: user.id,
       images: Array.isArray(body.images) ? body.images.slice(0, 1) : [],
       forceRefresh: Boolean(body.forceRefresh),
-      roomNameHint:
-        typeof body.roomNameHint === 'string' ? body.roomNameHint.slice(0, 24) : undefined,
+      roomNameHint,
       artStyleHint: body.artStyleHint === 'pastel_clay' ? 'pastel_clay' : 'cozy_wood',
       dominantColors: Array.isArray(body.dominantColors)
         ? body.dominantColors.filter((x): x is string => typeof x === 'string').slice(0, 8)
