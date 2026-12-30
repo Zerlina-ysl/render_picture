@@ -59,13 +59,15 @@ export function StudyRoomModal({ open, onClose }: StudyRoomModalProps) {
   if (!open) return null;
 
   const origin = typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:5173';
+  const basePath =
+    typeof window !== 'undefined' && window.location.pathname.startsWith('/desk') ? '/desk' : '';
   const embedId = user?.embedId || '';
   const reportToken = user?.reportToken || '';
 
   // Public read-only showcase URL (NEVER includes recovery passcode or write token!)
   const embedUrl = studyRoom
-    ? `${origin}/?embed=1&study=${encodeURIComponent(studyRoom.code)}`
-    : `${origin}/?embed=1&desk=${encodeURIComponent(embedId)}`;
+    ? `${origin}${basePath}/?embed=1&study=${encodeURIComponent(studyRoom.code)}`
+    : `${origin}${basePath}/?embed=1&desk=${encodeURIComponent(embedId)}`;
   const iframeSnippet = `<iframe src="${embedUrl}" width="460" height="340" style="border:0;border-radius:16px;overflow:hidden;" loading="lazy"></iframe>`;
   const serverOrigin = origin.replace(':5173', ':3001');
   const macAgentCmd = `node scripts/desk-agent.mjs --server ${serverOrigin} --token ${reportToken}`;
@@ -294,7 +296,7 @@ export function StudyRoomModal({ open, onClose }: StudyRoomModalProps) {
                     <button
                       onClick={() =>
                         copyText(
-                          `${origin}/?study=${encodeURIComponent(studyRoom.code)}`,
+                          `${origin}${basePath}/?study=${encodeURIComponent(studyRoom.code)}`,
                           `📋 已复制自习室邀请链接（邀请码 ${studyRoom.code}）！`
                         )
                       }
