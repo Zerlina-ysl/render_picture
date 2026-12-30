@@ -5,6 +5,8 @@ import {
   Loader2,
   PawPrint,
   Plus,
+  Settings2,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
@@ -18,7 +20,17 @@ import type {
   PetTailStyle,
 } from '../../../shared/types';
 import { analyzePetPhotoApi, processUploadedPhoto } from '../../api/client';
-import { getSavedCustomApi } from '../../config/aiProviders';
+import {
+  AI_PROVIDER_PRESETS,
+  clearSavedApiKey,
+  detectInitialProviderId,
+  isApiKeyPersistedInLocal,
+  readStoredApiKey,
+  resolveProviderById,
+  saveCustomApiConfig,
+  STORAGE_KEYS,
+} from '../../config/aiProviders';
+import { useGameStore } from '../../store/useGameStore';
 
 const PET_SPECIES: Array<{
   type: PetInstance['type'];
@@ -98,7 +110,43 @@ interface PetModalProps {
 }
 
 export function PetModal({ open, onClose, pets, onAddPet, onRemovePet }: PetModalProps) {
+  const aiConfigured = useGameStore((s) => s.aiConfigured);
   const [tab, setTab] = useState<'photo' | 'manual'>('photo');
+
+  // BYOK AI API config state (shared with PhotoUploadModal via aiProviders)
+  const [providerId, setProviderId] = useState<string>(() => detectInitialProviderId());
+  const activePreset = resolveProviderById(providerId);
+  const [customBaseUrl, setCustomBaseUrl] = useState(
+    () => localStorage.getItem(STORAGE_KEYS.baseUrl) || activePreset.baseUrl
+  );
+  const [customApiKey, setCustomApiKey] = useState(() => readStoredApiKey());
+  const [persistApiKey, setPersistApiKey] = useState(() => isApiKeyPersistedInLocal());
+  const [customModel, setCustomModel] = useState(
+    () => localStorage.getItem(STORAGE_KEYS.model) || activePreset.defaultModel
+  );
+  const [showApiConfig, setShowApiConfig] = useState(() => !aiConfigured && !readStoredApiKey());
+
+  const resolvedBaseUrl = providerId === 'custom' ? customBaseUrl.trim() : activePreset.baseUrl;
+
+  const handleProviderChange = (nextId: string) => {
+    setProviderId(nextId);
+    const nextPreset = resolveProviderById(nextId);
+    if (nextId !== 'custom') {
+      setCustomBaseUrl(nextPreset.baseUrl);
+      setCustomModel(nextPreset.defaultModel);
+    }
+  };
+
+  // Sync latest stored key when modal opens
+  useEffect(() => {
+    if (!open) return;
+    const latestKey = readStoredApiKey();
+    setCustomApiKey(latestKey);
+    setPersistApiKey(isApiKeyPersistedInLocal());
+    if (!aiConfigured && !latestKey) {
+      setShowApiConfig(true);
+    }
+  }, [open, aiConfigured]);
 
   // Photo 1:1 state
   const fileRef = useRef<HTMLInputElement>(null);
@@ -155,6 +203,20 @@ export function PetModal({ open, onClose, pets, onAddPet, onRemovePet }: PetModa
 
   const handleAnalyzePhoto = async () => {
     if (!photoPreview) return;
+    const trimmedKey = customApiKey.trim();
+    if (!aiConfigured && !trimmedKey) {
+      setShowApiConfig(true);
+      setPhotoError('请先填写你的视觉模型 API Key（纯自带 Key 模式，不会消耗站长额度）');
+      return;
+    }
+    saveCustomApiConfig({
+      providerId,
+      baseUrl: resolvedBaseUrl,
+      model: customModel.trim() || activePreset.defaultModel,
+      apiKey: trimmedKey,
+      persistKey: persistApiKey,
+    });
+
     setAnalyzing(true);
     setAnalyzeStage(1);
     setAnalyzeElapsed(0);
@@ -164,7 +226,13 @@ export function PetModal({ open, onClose, pets, onAddPet, onRemovePet }: PetModa
       const { pet } = await analyzePetPhotoApi({
         image: photoPreview,
         nameHint: photoNameHint.trim() || undefined,
-        customApi: getSavedCustomApi(),
+        customApi: trimmedKey
+          ? {
+              baseUrl: resolvedBaseUrl,
+              apiKey: trimmedKey,
+              model: customModel.trim() || activePreset.defaultModel,
+            }
+          : undefined,
       });
       setAnalyzeStage(3);
       setRecognizedPet(pet);
@@ -421,6 +489,145 @@ export function PetModal({ open, onClose, pets, onAddPet, onRemovePet }: PetModa
                   {photoError}
                 </div>
               )}
+
+              {/* BYOK API Key Config */}
+              <div className="rounded-2xl bg-purple-50/55 border border-purple-200/80 p-2.5 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setShowApiConfig((v) => !v)}
+                  className="w-full flex items-center justify-between text-[11px] font-extrabold text-[#4A3266] cursor-pointer"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Settings2 className="w-3.5 h-3.5 text-[#7E52BA]" />
+                    <span>
+                      视觉模型 API Key 配置
+                      {customApiKey.trim()
+                        ? '（已填自带 Key）'
+                        : aiConfigured
+                          ? '（可选）'
+                          : '（需填写）'}
+                    </span>
+                  </span>
+                  <span className="text-[10px] text-[#7E52BA]">
+                    {showApiConfig ? '收起 ▲' : '展开 ▼'}
+                  </span>
+                </button>
+
+                {showApiConfig && (
+                  <div className="space-y-2 pt-1 border-t border-purple-200/60">
+                    <div>
+                      <label className="block text-[10px] font-bold text-[#6E548C] mb-1">
+                        模型服务商
+                      </label>
+                      <select
+                        value={providerId}
+                        onChange={(e) => handleProviderChange(e.target.value)}
+                        className="w-full rounded-xl border border-[#DFCCF5] bg-white px-2.5 py-1.5 text-xs font-bold text-[#4A3266] focus:outline-none focus:border-[#9A72D6]"
+                      >
+                        {AI_PROVIDER_PRESETS.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {providerId === 'custom' && (
+                      <div>
+                        <label className="block text-[10px] font-bold text-[#6E548C] mb-1">
+                          自定义 Base URL（仅公网 HTTPS）
+                        </label>
+                        <input
+                          type="text"
+                          value={customBaseUrl}
+                          onChange={(e) => setCustomBaseUrl(e.target.value)}
+                          placeholder="https://your-proxy.example.com/v1"
+                          className="w-full rounded-xl border border-[#DFCCF5] bg-white px-2.5 py-1.5 text-xs"
+                        />
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-bold text-[#6E548C] mb-1">
+                          Model ID
+                        </label>
+                        <input
+                          type="text"
+                          value={customModel}
+                          onChange={(e) => setCustomModel(e.target.value)}
+                          placeholder={activePreset.defaultModel || '如 gpt-4o-mini'}
+                          className="w-full rounded-xl border border-[#DFCCF5] bg-white px-2.5 py-1.5 text-xs font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-[#6E548C] mb-1">
+                          API Key
+                        </label>
+                        <input
+                          type="password"
+                          value={customApiKey}
+                          onChange={(e) => setCustomApiKey(e.target.value)}
+                          placeholder={activePreset.keyPlaceholder}
+                          className="w-full rounded-xl border border-[#DFCCF5] bg-white px-2.5 py-1.5 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    {activePreset.models.length > 0 && (
+                      <div className="flex items-center gap-1 flex-wrap">
+                        <span className="text-[10px] font-bold text-[#8A71A8]">常用：</span>
+                        {activePreset.models.map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => setCustomModel(m)}
+                            className={`rounded-lg px-2 py-0.5 text-[10px] font-bold border cursor-pointer transition ${
+                              customModel === m
+                                ? 'bg-[#E9D7FB] border-[#9A72D6] text-[#45246E]'
+                                : 'bg-white border-[#DFCCF5] text-[#6E548C] hover:bg-[#F5ECFD]'
+                            }`}
+                          >
+                            {m}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="flex items-center gap-1.5 text-[10px] font-semibold text-[#6E548C] cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={persistApiKey}
+                          onChange={(e) => setPersistApiKey(e.target.checked)}
+                          className="rounded border-[#C8B2E6] accent-[#7E52BA]"
+                        />
+                        <span>在本机长期记住 Key（默认关闭标签页清除）</span>
+                      </label>
+                      {customApiKey.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            clearSavedApiKey();
+                            setCustomApiKey('');
+                            setPersistApiKey(false);
+                          }}
+                          className="shrink-0 text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                        >
+                          清除 Key
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex items-start gap-1 text-[10px] text-[#6E548C]">
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-emerald-600 mt-0.5" />
+                      <span>
+                        与工位识图共用同一套自带 Key 配置；Key 仅存浏览器，服务端单次转发不落库。
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {recognizedPet && (
                 <div className="rounded-2xl bg-emerald-50/90 border border-emerald-200 p-3 space-y-2 text-xs">
