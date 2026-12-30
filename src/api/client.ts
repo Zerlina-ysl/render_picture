@@ -94,7 +94,6 @@ export async function analyzePhotosApi(payload: {
   roomNameHint?: string;
   artStyleHint?: 'pastel_clay' | 'cozy_wood';
   dominantColors?: string[];
-  forceRefresh?: boolean;
   customApi?: { baseUrl?: string; apiKey?: string; model?: string };
 }): Promise<AnalyzeRoomResponse> {
   const res = await fetch('/api/rooms/analyze', {

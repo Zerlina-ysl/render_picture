@@ -409,23 +409,6 @@ export function recordFurnitureToCollection(
   return [];
 }
 
-export function getAiCache(_cacheKey: string): {
-  model: string;
-  rawContent: string;
-  rawReasoning: string;
-} | null {
-  return null;
-}
-
-export function setAiCache(
-  _cacheKey: string,
-  _model: string,
-  _rawContent: string,
-  _rawReasoning: string
-): void {
-  // ai_cache table removed
-}
-
 export function logGeneration(
   userId: string,
   provider: string,

@@ -17,12 +17,10 @@ import {
 } from '../shared/types';
 import { solveRoomLayout } from '../server/layoutSolver';
 import {
-  getAiCache,
   getLatestEvalForRoom,
   listRoomPhotos,
   saveEvalLog,
   saveRoom,
-  setAiCache,
 } from './d1';
 import { resolveAiRequestConfig, sha256Hex, type AiEnvConfig } from './security';
 import {
@@ -324,7 +322,6 @@ export async function analyzeRoomPhotosD1(
   input: {
     userId: string;
     images: string[];
-    forceRefresh?: boolean;
     roomNameHint?: string;
     artStyleHint?: 'pastel_clay' | 'cozy_wood';
     dominantColors?: string[];
@@ -346,41 +343,6 @@ export async function analyzeRoomPhotosD1(
       modelUsed: 'preset-demo',
       providerNote: '已生成示例工位模板',
     };
-  }
-
-  const promptHash = await sha256Hex(SYSTEM_PROMPT);
-  const cacheKey = await sha256Hex(
-    JSON.stringify({ images: input.images.slice(0, 1), promptHash })
-  );
-
-  if (!input.forceRefresh) {
-    const cached = await getAiCache(db, cacheKey);
-    if (cached) {
-      const parsedCached =
-        extractJsonObject<RawAiRoomJson>(cached.rawContent) ||
-        extractJsonObject<RawAiRoomJson>(cached.rawReasoning);
-      if (parsedCached) {
-        const room = await normalizeAiRoomD1(
-          db,
-          parsedCached,
-          input.userId,
-          input.roomNameHint,
-          artStyle
-        );
-        room.sourceNote = `命中本地识图缓存（${cached.model} · 0 Token）`;
-        room.aiDebug = {
-          model: `${cached.model} (缓存命中)`,
-          reasoning: cached.rawReasoning.slice(0, 1500),
-          rawJson: (cached.rawContent || JSON.stringify(parsedCached, null, 2)).slice(0, 24000),
-        };
-        return {
-          room,
-          usedAi: true,
-          modelUsed: `${cached.model} (cached)`,
-          providerNote: `⚡ 命中照片识图缓存（0 Token），已还原 ${room.furniture.length} 件工位物品！`,
-        };
-      }
-    }
   }
 
   if (!apiKey) {
@@ -469,8 +431,6 @@ export async function analyzeRoomPhotosD1(
       `模型 (${model}) 返回内容无法解析为合法工位 JSON (finish=${choice?.finish_reason || 'unknown'})`
     );
   }
-
-  await setAiCache(db, cacheKey, model, rawContent, rawReasoning);
 
   const room = await normalizeAiRoomD1(db, parsed, input.userId, input.roomNameHint, artStyle);
   room.sourceNote = `由 ${model} 单图识别生成`;

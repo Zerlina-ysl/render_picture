@@ -43,7 +43,6 @@ export function PhotoUploadModal() {
   const [decoding, setDecoding] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [roomName, setRoomName] = useState('');
-  const [forceRefresh, setForceRefresh] = useState(false);
   const [showApiConfig, setShowApiConfig] = useState(!aiConfigured);
 
   const [providerId, setProviderId] = useState<string>(() => detectInitialProviderId());
@@ -114,7 +113,6 @@ export function PhotoUploadModal() {
         images: [annotated],
         roomNameHint: trimmedRoomName,
         dominantColors: photo.dominantColors,
-        forceRefresh,
         customApi: customApiKey.trim()
           ? {
               baseUrl: resolvedBaseUrl,
@@ -448,16 +446,6 @@ export function PhotoUploadModal() {
             </div>
           )}
         </div>
-
-        <label className="mt-2.5 flex items-center gap-2 text-[11px] font-semibold text-[#6E548C] cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={forceRefresh}
-            onChange={(e) => setForceRefresh(e.target.checked)}
-            className="rounded border-[#C8B2E6] accent-[#7E52BA]"
-          />
-          <span>跳过本地缓存、强制重新调用 AI（同图默认 0 Token 复用）</span>
-        </label>
 
         {/* Submit CTA */}
         <button

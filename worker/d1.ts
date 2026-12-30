@@ -334,23 +334,6 @@ export async function recordFurnitureToCollection(
   return [];
 }
 
-export async function getAiCache(
-  _db: D1Database,
-  _cacheKey: string
-): Promise<{ model: string; rawContent: string; rawReasoning: string } | null> {
-  return null;
-}
-
-export async function setAiCache(
-  _db: D1Database,
-  _cacheKey: string,
-  _model: string,
-  _rawContent: string,
-  _rawReasoning: string
-): Promise<void> {
-  // ai_cache table removed
-}
-
 export async function logGeneration(
   db: D1Database,
   userId: string,

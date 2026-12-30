@@ -8,7 +8,6 @@ import {
   type FurnitureInstance,
   type RoomData,
 } from '../shared/types.js';
-import { getAiCache, setAiCache } from './db.js';
 import { solveRoomLayout } from './layoutSolver.js';
 import { resolveAiRequestConfig } from './security.js';
 import {
@@ -21,7 +20,6 @@ import {
 export interface AnalyzeRoomInput {
   userId: string;
   images: string[];
-  forceRefresh?: boolean;
   roomNameHint?: string;
   artStyleHint?: 'pastel_clay' | 'cozy_wood';
   dominantColors?: string[];
@@ -377,44 +375,6 @@ export async function analyzeRoomPhotos(input: AnalyzeRoomInput): Promise<Analyz
     };
   }
 
-  const cacheKey = crypto
-    .createHash('sha256')
-    .update(
-      JSON.stringify({
-        images: input.images.slice(0, 1),
-        promptHash: crypto.createHash('md5').update(SYSTEM_PROMPT).digest('hex'),
-      })
-    )
-    .digest('hex');
-
-  if (!input.forceRefresh) {
-    const cached = getAiCache(cacheKey);
-    if (cached) {
-      const parsedCached =
-        extractJsonObject(cached.rawContent) || extractJsonObject(cached.rawReasoning);
-      if (parsedCached) {
-        const room = normalizeAiRoom(
-          parsedCached,
-          input.userId,
-          input.roomNameHint,
-          artStyle
-        );
-        room.sourceNote = `命中本地识图缓存（${cached.model} · 0 Token · 已按最新逻辑渲染）`;
-        room.aiDebug = {
-          model: `${cached.model} (缓存命中)`,
-          reasoning: cached.rawReasoning.slice(0, 1500),
-          rawJson: (cached.rawContent || JSON.stringify(parsedCached, null, 2)).slice(0, 24000),
-        };
-        return {
-          room,
-          usedAi: true,
-          modelUsed: `${cached.model} (cached)`,
-          providerNote: `⚡ 命中照片识图缓存（0 Token），已还原 ${room.furniture.length} 件工位物品！`,
-        };
-      }
-    }
-  }
-
   if (!apiKey) {
     throw new Error(
       '未配置视觉模型 API Key，请填入任意 OpenAI 兼容视觉模型（如 GPT-4o / Gemini / Qwen-VL / DeepSeek）的 API Key 后重试。'
@@ -503,8 +463,6 @@ export async function analyzeRoomPhotos(input: AnalyzeRoomInput): Promise<Analyz
       `模型 (${model}) 返回内容无法解析为合法工位 JSON (finish=${choice?.finish_reason || 'unknown'})。输出片段：${snippet}`
     );
   }
-
-  setAiCache(cacheKey, model, rawContent, rawReasoning);
 
   const room = normalizeAiRoom(parsed, input.userId, input.roomNameHint, artStyle);
   room.sourceNote = `由 ${model} 单图识别生成`;

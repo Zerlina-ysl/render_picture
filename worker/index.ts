@@ -369,7 +369,6 @@ app.post('/api/rooms/analyze', async (c) => {
   const start = Date.now();
   const body = (await c.req.json().catch(() => ({}))) as {
     images?: string[];
-    forceRefresh?: boolean;
     roomNameHint?: string;
     artStyleHint?: 'pastel_clay' | 'cozy_wood';
     dominantColors?: string[];
@@ -386,7 +385,6 @@ app.post('/api/rooms/analyze', async (c) => {
     const result = await analyzeRoomPhotosD1(c.env.DB, c.env, {
       userId: user.id,
       images: Array.isArray(body.images) ? body.images.slice(0, 1) : [],
-      forceRefresh: Boolean(body.forceRefresh),
       roomNameHint,
       artStyleHint: body.artStyleHint === 'pastel_clay' ? 'pastel_clay' : 'cozy_wood',
       dominantColors: Array.isArray(body.dominantColors)

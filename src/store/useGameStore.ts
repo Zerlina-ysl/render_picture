@@ -115,7 +115,6 @@ interface GameState {
     roomNameHint?: string;
     artStyleHint?: ArtStyle;
     dominantColors?: string[];
-    forceRefresh?: boolean;
     customApi?: { baseUrl?: string; apiKey?: string; model?: string };
   }) => Promise<void>;
   recompileActiveRoom: () => Promise<void>;
