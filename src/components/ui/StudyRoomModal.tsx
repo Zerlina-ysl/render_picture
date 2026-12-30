@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Sparkles,
   Terminal,
+  UserMinus,
   Users,
   X,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import {
   addDemoPartnerApi,
   createStudyRoomApi,
   joinStudyRoomApi,
+  kickStudyMemberApi,
   leaveStudyRoomApi,
   pokeStudyMemberApi,
   updateStudyStatusApi,
@@ -164,9 +166,27 @@ export function StudyRoomModal({ open, onClose }: StudyRoomModalProps) {
         message: '递来一杯热拿铁',
       });
       setStudyRoom(updated);
+      setFocusedMemberIdx(null);
+      onClose();
       showToast(`☕ 已给「${member.avatar.name}」递去一杯热拿铁！`);
     } catch {
       // ignore
+    }
+  };
+
+  const handleKick = async (member: StudyRoomData['members'][number]) => {
+    if (!studyRoom) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const { studyRoom: updated } = await kickStudyMemberApi(studyRoom.code, member.userId);
+      setStudyRoom(updated);
+      setFocusedMemberIdx(null);
+      showToast(`👋 已将「${member.avatar.name}」移出自习室`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '移出成员失败');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -321,6 +341,8 @@ export function StudyRoomModal({ open, onClose }: StudyRoomModalProps) {
                   </div>
                   {studyRoom.members.map((m, idx) => {
                     const isMe = m.userId === user?.id;
+                    const isHost = studyRoom.hostUserId === user?.id;
+                    const canKick = !isMe && (isHost || m.userId.startsWith('demo_'));
                     return (
                       <div
                         key={m.userId}
@@ -332,6 +354,11 @@ export function StudyRoomModal({ open, onClose }: StudyRoomModalProps) {
                             {isMe && (
                               <span className="rounded-md bg-purple-100 px-1.5 py-0.5 text-[9px] text-purple-800">
                                 我
+                              </span>
+                            )}
+                            {studyRoom.hostUserId === m.userId && (
+                              <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[9px] text-amber-800">
+                                房主
                               </span>
                             )}
                           </div>
@@ -356,6 +383,18 @@ export function StudyRoomModal({ open, onClose }: StudyRoomModalProps) {
                             >
                               <Coffee className="w-3 h-3" />
                               <span>递咖啡</span>
+                            </button>
+                          )}
+                          {canKick && (
+                            <button
+                              onClick={() => void handleKick(m)}
+                              disabled={busy}
+                              title={`将 ${m.avatar.name} 移出自习室`}
+                              aria-label={`将 ${m.avatar.name} 移出自习室`}
+                              className="rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 px-2 py-1 text-[10px] font-extrabold flex items-center gap-0.5 cursor-pointer disabled:opacity-50"
+                            >
+                              <UserMinus className="w-3 h-3" />
+                              <span>移出</span>
                             </button>
                           )}
                         </div>

@@ -119,7 +119,14 @@ export function App() {
       if (cancelled || document.visibilityState === 'hidden') return;
       try {
         const { studyRoom: latest } = await fetchStudyRoomApi(code);
-        if (!cancelled && latest?.code) setStudyRoom(latest);
+        if (!cancelled && latest?.code) {
+          if (!isEmbed && user?.id && !latest.members.some((m) => m.userId === user.id)) {
+            setStudyRoom(null);
+            showToast('👋 你已被移出自习室，已回到单人工位模式');
+            return;
+          }
+          setStudyRoom(latest);
+        }
       } catch {
         // ignore transient errors
       }

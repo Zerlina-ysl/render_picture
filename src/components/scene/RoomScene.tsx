@@ -157,6 +157,102 @@ function SceneSnapshotBridge({ furniture }: { furniture: FurnitureInstance[] }) 
 }
 
 /**
+ * Cute 3D flying & steaming latte mug animation when someone delivers coffee in a study room.
+ */
+function CoffeeDeliveryEffect({ pokeAt }: { pokeAt: number }) {
+  const groupRef = useRef<THREE.Group>(null);
+  const steam1Ref = useRef<THREE.Mesh>(null);
+  const steam2Ref = useRef<THREE.Mesh>(null);
+  const steam3Ref = useRef<THREE.Mesh>(null);
+  const ringRef = useRef<THREE.Mesh>(null);
+
+  useFrame(({ clock }) => {
+    const g = groupRef.current;
+    if (!g) return;
+    const elapsed = (Date.now() - pokeAt) / 1000;
+    if (elapsed < 0 || elapsed > 7.5) {
+      g.visible = false;
+      return;
+    }
+    g.visible = true;
+
+    // Fly-in arc during first 0.75s, then gentle float & spin, then shrink out after 6.5s
+    const flyT = Math.min(1, elapsed / 0.75);
+    const easeOut = 1 - Math.pow(1 - flyT, 3);
+    const arcY = Math.sin(flyT * Math.PI) * 0.65;
+    const fadeOut = elapsed > 6.5 ? Math.max(0, 1 - (elapsed - 6.5)) : 1;
+    const scale = (0.35 + 0.65 * easeOut) * fadeOut;
+
+    g.position.set(
+      (1 - easeOut) * -1.1,
+      1.28 + arcY + Math.sin(clock.elapsedTime * 3.4) * 0.06,
+      -1.78 + (1 - easeOut) * 0.5
+    );
+    g.rotation.y = clock.elapsedTime * 1.6;
+    g.rotation.z = Math.sin(clock.elapsedTime * 2.8) * 0.1;
+    g.scale.setScalar(Math.max(0.001, scale));
+
+    const steams = [steam1Ref.current, steam2Ref.current, steam3Ref.current];
+    steams.forEach((m, i) => {
+      if (!m) return;
+      const phase = (clock.elapsedTime * 1.3 + i * 0.33) % 1;
+      m.position.y = 0.18 + phase * 0.34;
+      m.position.x = Math.sin(clock.elapsedTime * 3 + i * 2) * 0.035;
+      const s = 0.6 + phase * 0.9;
+      m.scale.setScalar(s * (1 - phase * 0.65));
+    });
+
+    if (ringRef.current) {
+      const pulse = 1 + Math.sin(clock.elapsedTime * 5) * 0.12;
+      ringRef.current.scale.set(pulse, pulse, 1);
+    }
+  });
+
+  return (
+    <group ref={groupRef} position={[0, 1.3, -1.78]}>
+      {/* Warm glowing halo ring */}
+      <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.1, 0]}>
+        <ringGeometry args={[0.16, 0.22, 24]} />
+        <meshBasicMaterial color="#FFD57E" transparent opacity={0.65} side={THREE.DoubleSide} />
+      </mesh>
+      {/* Ceramic latte mug body */}
+      <mesh castShadow>
+        <cylinderGeometry args={[0.11, 0.095, 0.19, 20]} />
+        <meshStandardMaterial color="#FFF7EC" roughness={0.35} />
+      </mesh>
+      {/* Mug handle */}
+      <mesh position={[0.11, 0.01, 0]} rotation={[0, 0, -Math.PI / 2]}>
+        <torusGeometry args={[0.055, 0.018, 10, 18, Math.PI]} />
+        <meshStandardMaterial color="#F2C89B" roughness={0.35} />
+      </mesh>
+      {/* Latte coffee surface */}
+      <mesh position={[0, 0.088, 0]}>
+        <cylinderGeometry args={[0.096, 0.096, 0.02, 20]} />
+        <meshStandardMaterial color="#9C6B43" roughness={0.4} />
+      </mesh>
+      {/* Latte art heart/foam dot */}
+      <mesh position={[0, 0.1, 0]}>
+        <cylinderGeometry args={[0.042, 0.042, 0.008, 14]} />
+        <meshStandardMaterial color="#FFF3E0" roughness={0.5} />
+      </mesh>
+      {/* Rising steam puffs */}
+      <mesh ref={steam1Ref} position={[-0.02, 0.2, 0]}>
+        <sphereGeometry args={[0.032, 10, 10]} />
+        <meshStandardMaterial color="#FFFFFF" transparent opacity={0.75} roughness={1} />
+      </mesh>
+      <mesh ref={steam2Ref} position={[0.025, 0.28, 0.01]}>
+        <sphereGeometry args={[0.028, 10, 10]} />
+        <meshStandardMaterial color="#FFFFFF" transparent opacity={0.65} roughness={1} />
+      </mesh>
+      <mesh ref={steam3Ref} position={[0, 0.36, -0.01]}>
+        <sphereGeometry args={[0.024, 10, 10]} />
+        <meshStandardMaterial color="#FFFFFF" transparent opacity={0.55} roughness={1} />
+      </mesh>
+    </group>
+  );
+}
+
+/**
  * Smoothly focuses the camera tightly on the workstation desk in 'desk' mode (default),
  * or pulls back to room/pet view when the user chooses to leave the desk and pet their companion.
  */
@@ -569,6 +665,7 @@ export function RoomScene() {
                     return (
                       <group key={member.userId} position={[offsetX, 0, 0]}>
                         {renderFurnitureList(memberRoom.furniture, isMe, member.userId)}
+                        {recentPoke && <CoffeeDeliveryEffect key={recentPoke.at} pokeAt={recentPoke.at} />}
                         <group
                           name={isMe ? 'chibi_character' : `partner_${member.userId}`}
                           onClick={(e) => {

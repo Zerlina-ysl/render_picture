@@ -32,6 +32,7 @@ import {
   getStudyRoom,
   isStudyRoomMember,
   joinStudyRoom,
+  kickStudyMember,
   leaveStudyRoom,
   pokeStudyMember,
   subscribeStudyRoom,
@@ -949,6 +950,21 @@ app.post('/api/study-rooms/:code/poke', async (c) => {
     return c.json({ studyRoom });
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : '互动失败' }, 400);
+  }
+});
+
+app.post('/api/study-rooms/:code/kick', async (c) => {
+  const user = resolveUser(c);
+  const code = c.req.param('code');
+  const body = (await c.req.json().catch(() => ({}))) as { targetUserId?: string };
+  if (!body.targetUserId) return c.json({ error: '缺少要移出的成员 ID' }, 400);
+  try {
+    const studyRoom = kickStudyMember(code, user.id, body.targetUserId);
+    return c.json({ studyRoom });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : '移出成员失败';
+    const status = message.includes('仅房主') || message.includes('尚未加入') ? 403 : 400;
+    return c.json({ error: message }, status);
   }
 });
 

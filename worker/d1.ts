@@ -1107,6 +1107,32 @@ export async function leaveStudyRoomD1(
   return saveStudyRoomD1(db, { ...existing, hostUserId: nextHost, members: remaining });
 }
 
+export async function kickStudyMemberD1(
+  db: D1Database,
+  code: string,
+  actorUserId: string,
+  targetUserId: string
+): Promise<StudyRoomData> {
+  const existing = await getStudyRoomD1(db, code);
+  if (!existing) throw new Error('自习室不存在');
+  if (!existing.members.some((m) => m.userId === actorUserId)) {
+    throw new Error('你尚未加入该自习室');
+  }
+  if (actorUserId === targetUserId) {
+    throw new Error('请使用退出自习室按钮离开');
+  }
+  const isHost = existing.hostUserId === actorUserId;
+  const isDemo = targetUserId.startsWith('demo_');
+  if (!isHost && !isDemo) {
+    throw new Error('仅房主可将其他好友移出自习室');
+  }
+  if (!existing.members.some((m) => m.userId === targetUserId)) {
+    throw new Error('该成员已不在自习室中');
+  }
+  const remaining = existing.members.filter((m) => m.userId !== targetUserId);
+  return saveStudyRoomD1(db, { ...existing, members: remaining });
+}
+
 export async function addDemoPartnerToStudyRoomD1(
   db: D1Database,
   code: string

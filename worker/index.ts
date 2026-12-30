@@ -28,6 +28,7 @@ import {
   getUserByPasscode,
   getUserByReportToken,
   joinStudyRoomD1,
+  kickStudyMemberD1,
   leaveStudyRoomD1,
   listUserCollection,
   listUserRooms,
@@ -800,6 +801,21 @@ app.post('/api/study-rooms/:code/poke', async (c) => {
     message: body.message || '递来一杯热拿铁',
   });
   return c.json({ studyRoom });
+});
+
+app.post('/api/study-rooms/:code/kick', async (c) => {
+  const user = await resolveUser(c);
+  const code = c.req.param('code');
+  const body = (await c.req.json().catch(() => ({}))) as { targetUserId?: string };
+  if (!body.targetUserId) return c.json({ error: '缺少要移出的成员 ID' }, 400);
+  try {
+    const studyRoom = await kickStudyMemberD1(c.env.DB, code, user.id, body.targetUserId);
+    return c.json({ studyRoom });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : '移出成员失败';
+    const status = message.includes('仅房主') || message.includes('尚未加入') ? 403 : 400;
+    return c.json({ error: message }, status);
+  }
 });
 
 // Fallback for all non-API routes: delegate to Workers Static Assets while keeping dynamic CSP headers

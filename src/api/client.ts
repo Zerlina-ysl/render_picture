@@ -224,6 +224,19 @@ export async function leaveStudyRoomApi(code: string): Promise<void> {
   });
 }
 
+export async function kickStudyMemberApi(
+  code: string,
+  targetUserId: string
+): Promise<{ studyRoom: StudyRoomData }> {
+  const res = await fetch(`/api/study-rooms/${encodeURIComponent(code)}/kick`, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify({ targetUserId }),
+  });
+  if (!res.ok) throw new Error(await parseErrorMessage(res, '移出成员失败'));
+  return (await res.json()) as { studyRoom: StudyRoomData };
+}
+
 export async function fetchStudyRoomApi(code: string): Promise<{ studyRoom: StudyRoomData }> {
   const res = await fetch(`/api/study-rooms/${encodeURIComponent(code)}`, {
     headers: getHeaders(),
