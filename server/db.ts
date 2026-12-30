@@ -397,121 +397,33 @@ export function deleteUserRoom(userId: string, roomId: string): boolean {
   return Number(res.changes) > 0;
 }
 
-export function listUserCollection(userId: string): CollectionItem[] {
-  const rows = db
-    .prepare(
-      `SELECT id, user_id, catalog_key, display_name, color_hex, rarity, cozy_score, story, source_room_name, count, unlocked_at
-       FROM furniture_collection WHERE user_id = ? ORDER BY unlocked_at DESC`
-    )
-    .all(userId) as Array<Record<string, unknown>>;
-
-  return rows.map((r) => ({
-    id: String(r.id),
-    userId: String(r.user_id),
-    catalogKey: r.catalog_key as FurnitureCatalogKey,
-    displayName: String(r.display_name),
-    colorHex: String(r.color_hex),
-    rarity: r.rarity as Rarity,
-    story: String(r.story),
-    sourceRoomName: String(r.source_room_name),
-    count: Number(r.count),
-    unlockedAt: String(r.unlocked_at),
-  }));
+export function listUserCollection(_userId: string): CollectionItem[] {
+  return [];
 }
 
 export function recordFurnitureToCollection(
-  userId: string,
-  roomName: string,
-  furniture: FurnitureInstance[]
+  _userId: string,
+  _roomName: string,
+  _furniture: FurnitureInstance[]
 ): CollectionItem[] {
-  const newlyUnlocked: CollectionItem[] = [];
-  const now = new Date().toISOString();
-
-  for (const item of furniture) {
-    const def = FURNITURE_CATALOG[item.catalogKey];
-    if (!def) continue;
-
-    const existing = db
-      .prepare(
-        `SELECT id, count FROM furniture_collection
-         WHERE user_id = ? AND catalog_key = ? AND color_hex = ?`
-      )
-      .get(userId, item.catalogKey, item.color) as
-      | { id: string; count: number }
-      | undefined;
-
-    if (existing) {
-      db.prepare('UPDATE furniture_collection SET count = count + 1 WHERE id = ?').run(
-        existing.id
-      );
-    } else {
-      const id = `col_${crypto.randomUUID().slice(0, 8)}`;
-      const rarity: Rarity = item.rarity ?? 'common';
-      const story = item.story || def.defaultStory;
-
-      db.prepare(
-        `INSERT INTO furniture_collection
-          (id, user_id, catalog_key, display_name, color_hex, rarity, cozy_score, story, source_room_name, count, unlocked_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
-      ).run(
-        id,
-        userId,
-        item.catalogKey,
-        item.nameZh || def.nameZh,
-        item.color,
-        rarity,
-        0,
-        story,
-        roomName,
-        now
-      );
-
-      newlyUnlocked.push({
-        id,
-        userId,
-        catalogKey: item.catalogKey,
-        displayName: item.nameZh || def.nameZh,
-        colorHex: item.color,
-        rarity,
-        story,
-        sourceRoomName: roomName,
-        count: 1,
-        unlockedAt: now,
-      });
-    }
-  }
-
-  return newlyUnlocked;
+  return [];
 }
 
-export function getAiCache(cacheKey: string): {
+export function getAiCache(_cacheKey: string): {
   model: string;
   rawContent: string;
   rawReasoning: string;
 } | null {
-  const row = db
-    .prepare('SELECT model, raw_content, raw_reasoning FROM ai_cache WHERE cache_key = ?')
-    .get(cacheKey) as
-    | { model: string; raw_content: string; raw_reasoning: string }
-    | undefined;
-  if (!row) return null;
-  return {
-    model: row.model,
-    rawContent: row.raw_content,
-    rawReasoning: row.raw_reasoning,
-  };
+  return null;
 }
 
 export function setAiCache(
-  cacheKey: string,
-  model: string,
-  rawContent: string,
-  rawReasoning: string
+  _cacheKey: string,
+  _model: string,
+  _rawContent: string,
+  _rawReasoning: string
 ): void {
-  db.prepare(
-    `INSERT OR REPLACE INTO ai_cache (cache_key, model, raw_content, raw_reasoning, created_at)
-     VALUES (?, ?, ?, ?, ?)`
-  ).run(cacheKey, model, rawContent, rawReasoning, new Date().toISOString());
+  // ai_cache table removed
 }
 
 export function logGeneration(
