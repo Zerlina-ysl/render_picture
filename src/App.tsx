@@ -97,14 +97,12 @@ export function App() {
     };
 
     void poll();
-    const timer = window.setInterval(() => void poll(), 12_000);
     const onVis = () => {
       if (document.visibilityState === 'visible') void poll();
     };
     document.addEventListener('visibilitychange', onVis);
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVis);
     };
   }, [loading, embedError, isEmbed, queryDeskId, queryStudyCode, setLiveActivity]);
@@ -132,7 +130,7 @@ export function App() {
       }
     };
 
-    const timer = window.setInterval(() => void pollStudy(), 5_000);
+    const timer = window.setInterval(() => void pollStudy(), 15_000);
     const onVis = () => {
       if (document.visibilityState === 'visible') void pollStudy();
     };
