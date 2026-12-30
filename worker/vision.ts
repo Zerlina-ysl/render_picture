@@ -869,7 +869,23 @@ export async function analyzePetPhotoD1(
     signal: AbortSignal.timeout(90000),
     body: JSON.stringify(reqBody),
   });
-  if (!res.ok) throw new Error(`宠物识图接口错误 (HTTP ${res.status})`);
+  if (!res.ok) {
+    let detail = '';
+    try {
+      const rawErr = await res.text();
+      const parsedErr = JSON.parse(rawErr) as { error?: { message?: string } | string; message?: string };
+      const msg =
+        (typeof parsedErr?.error === 'object' ? parsedErr.error?.message : parsedErr?.error) ||
+        parsedErr?.message ||
+        rawErr;
+      detail = String(msg || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    } catch {
+      // ignore parse failure
+    }
+    throw new Error(
+      `宠物识图接口错误 (HTTP ${res.status}${detail ? `：${detail}` : ''})`
+    );
+  }
 
   const data = (await res.json()) as {
     choices?: Array<{
