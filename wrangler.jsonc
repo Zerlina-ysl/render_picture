@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "dreamy-workstation",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-27",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/*", "!/assets/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dreamy-workstation-db",
+      "database_id": "e4489e7a-a5e2-49fd-9e3e-268059443a65",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "ALLOW_SERVER_AI_FALLBACK": "false",
+    "EMBED_FRAME_ANCESTORS": "*",
+    "AI_BASE_URL": "https://opencode.ai/zen/go/v1",
+    "AI_MODEL": "deepseek-v4.1-flash"
+  }
+}

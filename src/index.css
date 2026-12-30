@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+}
+
+/* Razor-sharp nearest-neighbor pixel upscaling for Retro Pixel 3D mode */
+.pixel-canvas-wrap canvas {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* === Default Theme: Pastel Clay === */
+.game-panel {
+  background: rgba(255, 252, 255, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 2px solid #d5c0ef;
+  box-shadow: 0 4px 0 #d5c0ef, 0 12px 28px -10px rgba(122, 90, 168, 0.22);
+}
+
+.game-btn {
+  background: #fffdff;
+  color: #4f386b;
+  border: 2px solid #d5c0ef;
+  box-shadow: 0 3px 0 #d5c0ef;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+}
+
+.game-btn:hover {
+  background: #faf4ff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 #c9b0ea;
+}
+
+.game-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #d5c0ef;
+}
+
+.game-btn-primary {
+  background: linear-gradient(180deg, #d8c2f4 0%, #f5c6df 100%);
+  color: #452c61;
+  border: 2px solid #b694df;
+  box-shadow: 0 3px 0 #b694df;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+}
+
+.game-btn-primary:hover {
+  filter: brightness(1.03);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 #a983d8;
+}
+
+.game-btn-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #b694df;
+}
+
+.game-btn-active {
+  background: #8b63c6;
+  color: #ffffff;
+  border: 2px solid #6b46a3;
+  box-shadow: 0 3px 0 #6b46a3;
+}
+
+/* === Theme: Retro Pixel RPG (Warm Cream + Dark Plum Pixel Borders) === */
+[data-theme="retro_pixel"] .game-panel {
+  background: #fff6e5;
+  backdrop-filter: none;
+  border: 3px solid #4b2c3b;
+  border-radius: 6px !important;
+  box-shadow: 4px 4px 0 #24193d;
+  color: #4b2c3b;
+}
+
+[data-theme="retro_pixel"] .game-btn {
+  background: #fff6e5;
+  color: #4b2c3b;
+  border: 2.5px solid #4b2c3b;
+  border-radius: 4px !important;
+  box-shadow: 3px 3px 0 #24193d;
+}
+
+[data-theme="retro_pixel"] .game-btn:hover {
+  background: #ffe9c7;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #24193d;
+}
+
+[data-theme="retro_pixel"] .game-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #24193d;
+}
+
+[data-theme="retro_pixel"] .game-btn-primary {
+  background: #e66a78;
+  color: #fff9f0;
+  border: 2.5px solid #4b2c3b;
+  border-radius: 4px !important;
+  box-shadow: 3px 3px 0 #24193d;
+}
+
+[data-theme="retro_pixel"] .game-btn-primary:hover {
+  background: #ee7885;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #24193d;
+}
+
+[data-theme="retro_pixel"] .game-btn-active {
+  background: #534896;
+  color: #fff6e5;
+  border: 2.5px solid #2b204d;
+  border-radius: 4px !important;
+  box-shadow: 3px 3px 0 #1b1333;
+}
+
+/* === Theme: Cozy Wood (Warm Honey Oak + Sage) === */
+[data-theme="cozy_wood"] .game-panel {
+  background: rgba(255, 250, 242, 0.94);
+  border: 2px solid #d9bf9d;
+  box-shadow: 0 4px 0 #d9bf9d, 0 12px 24px -10px rgba(128, 92, 54, 0.2);
+  color: #543e2d;
+}
+
+[data-theme="cozy_wood"] .game-btn {
+  background: #fffcf7;
+  color: #543e2d;
+  border: 2px solid #d9bf9d;
+  box-shadow: 0 3px 0 #d9bf9d;
+}
+
+[data-theme="cozy_wood"] .game-btn-primary {
+  background: linear-gradient(180deg, #b8dec5 0%, #98cca9 100%);
+  color: #2f4b38;
+  border: 2px solid #78b38c;
+  box-shadow: 0 3px 0 #78b38c;
+}
+
+[data-theme="cozy_wood"] .game-btn-active {
+  background: #78a888;
+  color: #ffffff;
+  border: 2px solid #598769;
+  box-shadow: 0 3px 0 #598769;
+}
+
+/* Cute thin scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(235, 222, 248, 0.4);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(195, 170, 228, 0.8);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(169, 136, 214, 0.95);
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.2s ease-in-out infinite;
+}
