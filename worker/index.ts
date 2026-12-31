@@ -16,7 +16,6 @@ import {
 } from '../shared/types';
 import { solveRoomLayout } from '../server/layoutSolver';
 import {
-  addDemoPartnerToStudyRoomD1,
   createStudyRoomD1,
   deleteUserRoom,
   ensureUser,
@@ -734,20 +733,6 @@ app.post('/api/study-rooms/:code/leave', async (c) => {
   const user = await resolveUser(c);
   const updated = await leaveStudyRoomD1(c.env.DB, c.req.param('code'), user.id);
   return c.json({ ok: true, studyRoom: updated });
-});
-
-app.post('/api/study-rooms/:code/demo-partner', async (c) => {
-  const user = await resolveUser(c);
-  const code = c.req.param('code');
-  const existing = await getStudyRoomD1(c.env.DB, code);
-  if (!existing || !existing.members.some((m) => m.userId === user.id)) {
-    return c.json({ error: '仅自习室成员可邀请演示搭子' }, 403);
-  }
-  try {
-    return c.json({ studyRoom: await addDemoPartnerToStudyRoomD1(c.env.DB, code) });
-  } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : '添加演示搭子失败' }, 400);
-  }
 });
 
 app.get('/api/study-rooms/:code', async (c) => {

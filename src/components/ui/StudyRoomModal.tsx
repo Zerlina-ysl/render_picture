@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import type { ActivityType, StudyRoomData } from '../../../shared/types';
 import {
-  addDemoPartnerApi,
   createStudyRoomApi,
   joinStudyRoomApi,
   kickStudyMemberApi,
@@ -126,22 +125,6 @@ export function StudyRoomModal({ open, onClose }: StudyRoomModalProps) {
       // ignore network error on leave
     }
     showToast('已退出自习室，回到单人工位模式');
-  };
-
-  const handleAddDemoPartner = async () => {
-    if (!studyRoom) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const { studyRoom: updated } = await addDemoPartnerApi(studyRoom.code);
-      setStudyRoom(updated);
-      setFocusedMemberIdx(null);
-      showToast('👯 已邀请一位演示搭子坐到隔壁工位，快看看双人同屏效果！');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : '添加搭子失败');
-    } finally {
-      setBusy(false);
-    }
   };
 
   const handleSetStatus = async (activity: ActivityType, emoji: string, labelZh: string) => {
@@ -305,15 +288,6 @@ export function StudyRoomModal({ open, onClose }: StudyRoomModalProps) {
                       <Copy className="w-3 h-3" />
                       <span>复制邀请链接</span>
                     </button>
-                    {studyRoom.members.length < 4 && (
-                      <button
-                        onClick={handleAddDemoPartner}
-                        disabled={busy}
-                        className="game-btn-primary rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold cursor-pointer disabled:opacity-50"
-                      >
-                        + 加个演示搭子
-                      </button>
-                    )}
                     <button
                       onClick={() => void handleLeave()}
                       title="退出自习室"

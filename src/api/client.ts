@@ -244,15 +244,6 @@ export async function fetchStudyRoomApi(code: string): Promise<{ studyRoom: Stud
   return (await res.json()) as { studyRoom: StudyRoomData };
 }
 
-export async function addDemoPartnerApi(code: string): Promise<{ studyRoom: StudyRoomData }> {
-  const res = await fetch(`/api/study-rooms/${encodeURIComponent(code)}/demo-partner`, {
-    method: 'POST',
-    headers: getHeaders(),
-  });
-  if (!res.ok) throw new Error(await parseErrorMessage(res, '添加演示搭子失败'));
-  return (await res.json()) as { studyRoom: StudyRoomData };
-}
-
 export async function updateStudyStatusApi(
   code: string,
   payload: { activity?: ActivityType; labelZh?: string; emoji?: string }

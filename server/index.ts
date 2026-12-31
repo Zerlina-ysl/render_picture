@@ -27,7 +27,6 @@ import {
 } from './activityMonitor.js';
 import { analyzePetPhoto } from './petAnalyzer.js';
 import {
-  addDemoPartnerToStudyRoom,
   createStudyRoom,
   getStudyRoom,
   isStudyRoomMember,
@@ -878,20 +877,6 @@ app.post('/api/study-rooms/:code/leave', (c) => {
   const code = c.req.param('code');
   const updated = leaveStudyRoom(code, user.id);
   return c.json({ ok: true, studyRoom: updated });
-});
-
-app.post('/api/study-rooms/:code/demo-partner', (c) => {
-  const user = resolveUser(c);
-  const code = c.req.param('code');
-  if (!isStudyRoomMember(code, user.id)) {
-    return c.json({ error: '仅自习室成员可邀请演示搭子' }, 403);
-  }
-  try {
-    const studyRoom = addDemoPartnerToStudyRoom(code);
-    return c.json({ studyRoom });
-  } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : '添加演示搭子失败' }, 400);
-  }
 });
 
 app.get('/api/study-rooms/:code', (c) => {
