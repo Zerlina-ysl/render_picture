@@ -130,7 +130,7 @@ export function TopBar() {
                 ))}
               </select>
             ) : (
-              <span className="text-sm font-extrabold">我的 3D 工位</span>
+              <span className="text-sm font-extrabold">小李的工位</span>
             )}
 
             {rooms.length > 1 && activeRoom && (
